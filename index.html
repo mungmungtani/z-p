@@ -1,0 +1,769 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>전기기사 필기 과목별 문제은행</title>
+    <!-- Tailwind CSS 로드 -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Google Fonts (Inter, Noto Sans KR) -->
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700;800&family=Noto+Sans+KR:wght@400;500;700;900&display=swap" rel="stylesheet">
+    <!-- Font Awesome 아이콘 -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <style>
+        body {
+            font-family: 'Inter', 'Noto Sans KR', sans-serif;
+            background-color: #f1f5f9;
+            color: #0f172a;
+        }
+        /* 스크롤바 숨김 (모바일 탭) */
+        .no-scrollbar::-webkit-scrollbar {
+            display: none;
+        }
+        .no-scrollbar {
+            -ms-overflow-style: none;
+            scrollbar-width: none;
+        }
+        .option-btn {
+            transition: all 0.15s ease;
+        }
+        .option-btn:hover:not(:disabled) {
+            background-color: #f8fafc;
+            border-color: #6366f1;
+        }
+    </style>
+</head>
+<body class="min-h-screen flex flex-col">
+
+    <!-- 상단 헤더 -->
+    <header class="bg-slate-900 text-white sticky top-0 z-30 shadow-md">
+        <div class="max-w-4xl mx-auto px-4 py-4">
+            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+                <div>
+                    <div class="flex items-center gap-2">
+                        <span class="px-2 py-0.5 text-[11px] font-bold bg-amber-400 text-slate-900 rounded">전기기사 필기</span>
+                        <span class="text-xs text-slate-400">과목별 핵심 기출 문제은행</span>
+                    </div>
+                    <h1 class="text-xl sm:text-2xl font-black mt-1 flex items-center gap-2">
+                        <i class="fa-solid fa-bolt text-amber-400"></i> 전기기사 기출 마스터
+                    </h1>
+                </div>
+                <div class="flex items-center gap-3 text-xs bg-slate-800 px-3 py-2 rounded-xl border border-slate-700">
+                    <div>
+                        <span class="text-slate-400">정답률</span>
+                        <span class="font-bold text-emerald-400 ml-1" id="stat-rate">0%</span>
+                    </div>
+                    <div class="w-px h-3 bg-slate-600"></div>
+                    <div>
+                        <span class="text-slate-400">풀이</span>
+                        <span class="font-bold text-white ml-1" id="stat-solved">0</span>
+                    </div>
+                    <div class="w-px h-3 bg-slate-600"></div>
+                    <div>
+                        <span class="text-slate-400">오답</span>
+                        <span class="font-bold text-rose-400 ml-1" id="stat-wrong">0</span>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 과목 선택 탭 -->
+            <nav class="flex gap-1.5 mt-4 overflow-x-auto no-scrollbar pb-1" id="subject-tabs">
+                <!-- JS로 렌더링됨 -->
+            </nav>
+        </div>
+    </header>
+
+    <!-- 메인 학습 영역 -->
+    <main class="max-w-4xl w-full mx-auto px-4 py-6 flex-1 space-y-5">
+
+        <!-- 상단 컨트롤 바 -->
+        <section class="bg-white rounded-2xl border border-slate-200 p-4 shadow-sm flex flex-wrap items-center justify-between gap-3">
+            <div class="flex items-center gap-2 flex-wrap">
+                <span class="w-2.5 h-2.5 rounded-full bg-indigo-500"></span>
+                <h2 class="text-sm sm:text-base font-bold text-slate-800" id="current-subject-title">전체 과목 모의고사</h2>
+                <span class="text-xs font-bold text-indigo-700 bg-indigo-50 border border-indigo-200 px-2 py-0.5 rounded-full" id="cycle-badge">1회차</span>
+                <span class="text-xs font-semibold text-slate-500 bg-slate-100 px-2 py-0.5 rounded-full" id="question-count">0문제</span>
+            </div>
+            <div class="flex flex-wrap items-center gap-2">
+                <button onclick="shuffleQuestions()" class="px-3 py-1.5 text-xs font-bold rounded-lg border border-slate-200 bg-slate-50 text-slate-700 hover:bg-slate-100 transition flex items-center gap-1.5">
+                    <i class="fa-solid fa-shuffle"></i> 문제 섞기
+                </button>
+                <button onclick="resetWrongNotes()" class="px-3 py-1.5 text-xs font-bold rounded-lg border border-amber-200 bg-amber-50 text-amber-700 hover:bg-amber-100 transition flex items-center gap-1.5">
+                    <i class="fa-solid fa-eraser"></i> 오답노트 비우기
+                </button>
+                <button onclick="resetProgress()" class="px-3 py-1.5 text-xs font-bold rounded-lg border border-rose-200 bg-rose-50 text-rose-600 hover:bg-rose-100 transition flex items-center gap-1.5">
+                    <i class="fa-solid fa-rotate-left"></i> 전체 초기화
+                </button>
+            </div>
+        </section>
+
+        <!-- 문제 리스트 컨테이너 -->
+        <section id="questions-container" class="space-y-4">
+            <!-- JS로 렌더링됨 -->
+        </section>
+
+        <!-- 1사이클 완료 시 다음 회차 안내 배너 -->
+        <div id="cycle-complete-banner" class="hidden bg-indigo-600 text-white rounded-2xl p-6 text-center space-y-3 shadow-md">
+            <p class="text-3xl">🎉</p>
+            <h3 class="text-lg sm:text-xl font-black" id="cycle-complete-title">현재 회차 문제를 모두 풀었습니다!</h3>
+            <p class="text-xs sm:text-sm text-indigo-100">오답 노트는 자동으로 유지되며, 다음 회차로 넘어가면 새로운 순서의 문제 세트가 시작됩니다.</p>
+            <button onclick="startNextCycle()" class="px-5 py-2.5 bg-amber-400 hover:bg-amber-300 text-slate-900 font-black text-sm rounded-xl shadow transition inline-flex items-center gap-2">
+                <i class="fa-solid fa-forward"></i> 다음 회차(새 문제 세트) 시작하기
+            </button>
+        </div>
+
+        <!-- 오답 노트 빈 상태 안내 -->
+        <div id="empty-state" class="hidden bg-white rounded-2xl border border-slate-200 p-10 text-center space-y-2 shadow-sm">
+            <p class="text-4xl">🎯</p>
+            <h3 class="text-lg font-bold text-slate-800">저장된 오답이 없습니다!</h3>
+            <p class="text-xs text-slate-500">문제를 풀다가 틀린 문제가 생기면 이곳에 자동으로 모아집니다.</p>
+        </div>
+
+    </main>
+
+    <!-- 알림 토스트 -->
+    <div id="toast-msg" class="hidden fixed bottom-6 left-1/2 -translate-x-1/2 bg-slate-900 text-white px-4 py-2.5 rounded-xl shadow-xl text-xs font-bold z-50 flex items-center gap-2 whitespace-nowrap">
+        <i class="fa-solid fa-circle-info text-amber-400"></i>
+        <span id="toast-text">알림</span>
+    </div>
+
+    <!-- 푸터 -->
+    <footer class="max-w-4xl w-full mx-auto px-4 py-6 text-center text-xs text-slate-400">
+        <p>전기기사 필기시험 5과목 핵심 기출 유형 문제은행 · 오답 노트와 풀이 기록은 브라우저에 자동 저장됩니다.</p>
+    </footer>
+
+    <script>
+        // ==========================================
+        // 1. 과목 정의 및 기출 문제 은행 데이터
+        // ==========================================
+        const SUBJECTS = [
+            { id: 'all', name: '전체 과목', icon: 'fa-layer-group' },
+            { id: 'em', name: '전기자기학', icon: 'fa-magnet' },
+            { id: 'power', name: '전력공학', icon: 'fa-tower-broadcast' },
+            { id: 'machine', name: '전기기기', icon: 'fa-gears' },
+            { id: 'circuit', name: '회로이론/제어', icon: 'fa-wave-square' },
+            { id: 'kec', name: '설비기준(KEC)', icon: 'fa-shield-halved' },
+            { id: 'wrong', name: '오답 노트', icon: 'fa-book-bookmark' }
+        ];
+
+        const QUESTION_BANK = [
+            // --- 1과목: 전기자기학 ---
+            {
+                id: 'em-1',
+                subject: 'em',
+                year: '핵심 기출',
+                q: '진공 중의 유전율 ε₀의 값[F/m]으로 옳은 것은?',
+                options: [
+                    '8.855 × 10⁻¹²',
+                    '4π × 10⁻⁷',
+                    '9 × 10⁹',
+                    '1.602 × 10⁻¹⁹'
+                ],
+                answer: 0,
+                exp: '진공 중의 유전율 ε₀ ≈ 8.855 × 10⁻¹² [F/m] 입니다. 4π×10⁻⁷은 진공의 투자율(μ₀), 9×10⁹은 1/(4πε₀), 1.602×10⁻¹⁹은 전자 1개의 전하량입니다.'
+            },
+            {
+                id: 'em-2',
+                subject: 'em',
+                year: '핵심 기출',
+                q: '평행판 콘덴서의 극판 간격을 2배로 넓히고, 극판 면적을 4배로 하며, 비유전율 3인 유전체를 채우면 정전용량은 처음의 몇 배가 되는가?',
+                options: [
+                    '2배',
+                    '3배',
+                    '6배',
+                    '12배'
+                ],
+                answer: 2,
+                exp: '정전용량 C = ε₀·εs·(S/d) 이므로, 비유전율 3 × 면적 4 / 간격 2 = 6배가 됩니다.'
+            },
+            {
+                id: 'em-3',
+                subject: 'em',
+                year: '핵심 기출',
+                q: '자속밀도 B[Wb/m²], 전류 I[A], 도체 길이 l[m]가 서로 직각으로 놓여 있을 때 도체가 받는 전자력 F[N]는?',
+                options: [
+                    'F = B / (Il)',
+                    'F = BIl',
+                    'F = Bl / I',
+                    'F = B²Il'
+                ],
+                answer: 1,
+                exp: '플레밍의 왼손법칙에 의한 전자력 공식은 F = BIl sinθ 입니다. 직각(90°)이므로 sin90°=1 이 되어 F = BIl 입니다.'
+            },
+            {
+                id: 'em-4',
+                subject: 'em',
+                year: '핵심 기출',
+                q: '자기력선의 성질에 대한 설명으로 틀린 것은?',
+                options: [
+                    '자기력선은 N극에서 나와 S극으로 들어간다.',
+                    '자기력선끼리는 서로 교차하지 않는다.',
+                    '자기력선은 폐곡선을 이루지 않고 도중에서 끝난다.',
+                    '자기력선의 밀도는 자계의 세기를 나타낸다.'
+                ],
+                answer: 2,
+                exp: '자기력선은 자석 내부를 통해 S극에서 N극으로 이어지는 연속된 폐곡선을 이룹니다.'
+            },
+
+            // --- 2과목: 전력공학 ---
+            {
+                id: 'power-1',
+                subject: 'power',
+                year: '핵심 기출',
+                q: '송전선로의 코로나(Corona) 방지 대책으로 가장 알맞은 것은?',
+                options: [
+                    '전선의 굵기를 가늘게 한다.',
+                    '복도체(다도체) 방식을 채택한다.',
+                    '선간 거리를 좁게 한다.',
+                    '송전 전압을 더욱 높인다.'
+                ],
+                answer: 1,
+                exp: '코로나 임계전압을 높이기 위해 전선의 등가반지름을 키우는 복도체(다도체) 방식을 사용하거나, 굵은 전선, 가선금구 개량, 선간거리 확대 등을 적용합니다.'
+            },
+            {
+                id: 'power-2',
+                subject: 'power',
+                year: '핵심 기출',
+                q: '3상 3선식 송전선로에서 송전 전력과 역률이 일정할 때, 송전 전압을 2배로 높이면 전력 손실은 몇 배가 되는가?',
+                options: [
+                    '1/2배',
+                    '1/4배',
+                    '2배',
+                    '4배'
+                ],
+                answer: 1,
+                exp: '전력손실 Pl = (P²·R) / (V²·cos²θ) 이므로 전압 V의 제곱에 반비례합니다. 따라서 전압을 2배로 하면 전력손실은 1/4배가 됩니다.'
+            },
+            {
+                id: 'power-3',
+                subject: 'power',
+                year: '핵심 기출',
+                q: '수차 발전소에서 조압수조(Surge Tank)를 설치하는 주된 목적은?',
+                options: [
+                    '수차의 회전속도를 일정하게 유지하기 위해',
+                    '수격작용(Water Hammer)을 완화하기 위해',
+                    '발전기의 전압 변동을 방지하기 위해',
+                    '유효 낙차를 증가시키기 위해'
+                ],
+                answer: 1,
+                exp: '조압수조는 부하 급변 시 밸브 개폐로 인해 발생하는 수압관 내의 수격작용(Water Hammer)을 흡수·완화하기 위해 설치합니다.'
+            },
+            {
+                id: 'power-4',
+                subject: 'power',
+                year: '핵심 기출',
+                q: '선로의 지락 사고 시 건전상의 전위 상승을 가장 낮게 억제할 수 있는 중성점 접지 방식은?',
+                options: [
+                    '비접지 방식',
+                    '직접 접지 방식',
+                    '소호리액터 접지 방식',
+                    '고저항 접지 방식'
+                ],
+                answer: 1,
+                exp: '직접 접지 방식은 1선 지락 시 건전상의 전위 상승이 가장 작아(1.3배 이하) 기기의 절연 레벨을 낮출 수 있으며, 초고압 계통에 주로 사용됩니다.'
+            },
+
+            // --- 3과목: 전기기기 ---
+            {
+                id: 'machine-1',
+                subject: 'machine',
+                year: '핵심 기출',
+                q: '3상 유도전동기의 극수가 4극이고 전원 주파수가 60Hz일 때 동기속도[rpm]는?',
+                options: [
+                    '900 rpm',
+                    '1,200 rpm',
+                    '1,800 rpm',
+                    '3,600 rpm'
+                ],
+                answer: 2,
+                exp: '동기속도 Ns = 120f / P = (120 × 60) / 4 = 1,800 [rpm] 입니다.'
+            },
+            {
+                id: 'machine-2',
+                subject: 'machine',
+                year: '핵심 기출',
+                q: '변압기의 최대 효율 조건으로 옳은 것은?',
+                options: [
+                    '철손 = 2 × 동손',
+                    '철손 = 동손',
+                    '철손 = 0',
+                    '무부하손 = 부하손의 제곱'
+                ],
+                answer: 1,
+                exp: '변압기는 철손(Pi, 고정손)과 동손(Pc, 가변손)이 같아질 때(Pi = Pc) 최대 효율이 됩니다.'
+            },
+            {
+                id: 'machine-3',
+                subject: 'machine',
+                year: '핵심 기출',
+                q: '직류 발전기에서 전기자 반작용을 감소시키기 위한 가장 효과적인 대책은?',
+                options: [
+                    '보상권선을 설치한다.',
+                    '계자권선의 저항을 높인다.',
+                    '브러시를 역회전 방향으로 이동한다.',
+                    '정류자 편수를 줄인다.'
+                ],
+                answer: 0,
+                exp: '전기자 반작용(편자작용, 감자작용)을 근본적으로 상쇄하는 가장 좋은 방법은 자극면에 보상권선을 설치하여 전기자 전류와 반대 방향의 전류를 흘리는 것입니다.'
+            },
+            {
+                id: 'machine-4',
+                subject: 'machine',
+                year: '핵심 기출',
+                q: '동기발전기의 병렬운전 조건으로 옳지 않은 것은?',
+                options: [
+                    '기전력의 크기가 같을 것',
+                    '기전력의 위상이 같을 것',
+                    '기전력의 주파수가 같을 것',
+                    '발전기의 정격 용량이 같을 것'
+                ],
+                answer: 3,
+                exp: '동기발전기 병렬운전 조건은 크기, 위상, 주파수, 파형, 상회전 방향이 같아야 하며, 용량은 달라도 병렬운전이 가능합니다.'
+            },
+
+            // --- 4과목: 회로이론 및 제어공학 ---
+            {
+                id: 'circuit-1',
+                subject: 'circuit',
+                year: '핵심 기출',
+                q: 'RLC 직렬회로에서 직렬 공진 시의 현상으로 옳지 않은 것은?',
+                options: [
+                    '임피던스가 최소가 된다.',
+                    '전류가 최대가 된다.',
+                    '역률이 1(100%)이 된다.',
+                    '유도성 리액턴스가 용량성 리액턴스보다 크다.'
+                ],
+                answer: 3,
+                exp: '직렬 공진 조건은 ωL = 1/(ωC), 즉 유도성 리액턴스(XL)와 용량성 리액턴스(XC)가 같을 때이며, 이때 Z=R(최소), I=V/R(최대), 역률=1이 됩니다.'
+            },
+            {
+                id: 'circuit-2',
+                subject: 'circuit',
+                year: '핵심 기출',
+                q: '대칭 3상 Y결선에서 선간전압(Vl)과 상전압(Vp)의 관계는?',
+                options: [
+                    'Vl = Vp',
+                    'Vl = √2 Vp',
+                    'Vl = √3 Vp',
+                    'Vl = 3 Vp'
+                ],
+                answer: 2,
+                exp: 'Y결선에서는 선전류=상전류(Il=Ip), 선간전압=√3×상전압(Vl=√3 Vp)이며, Δ결선에서는 반대입니다.'
+            },
+            {
+                id: 'circuit-3',
+                subject: 'circuit',
+                year: '핵심 기출',
+                q: '자동제어계에서 PID 제어기 중 잔류편차(정상위치편차)를 제거하는 데 가장 효과적인 제어 동작은?',
+                options: [
+                    '비례(P) 동작',
+                    '적분(I) 동작',
+                    '미분(D) 동작',
+                    '온-오프(ON-OFF) 동작'
+                ],
+                answer: 1,
+                exp: '적분(I) 제어 동작은 잔류편차(정상편차)를 제거하고, 미분(D) 제어 동작은 속응성 개선 및 과도응답 안정화에 기여합니다.'
+            },
+            {
+                id: 'circuit-4',
+                subject: 'circuit',
+                year: '핵심 기출',
+                q: '시간 함수 f(t) = 1 (단위계단함수)의 라플라스 변환 F(s)는?',
+                options: [
+                    '1',
+                    '1 / s',
+                    '1 / s²',
+                    's'
+                ],
+                answer: 1,
+                exp: '단위계단함수 u(t)=1의 라플라스 변환은 1/s 이며, 단위램프함수 t의 변환은 1/s², 단위임펄스함수 δ(t)의 변환은 1입니다.'
+            },
+
+            // --- 5과목: 전기설비기술기준(KEC) ---
+            {
+                id: 'kec-1',
+                subject: 'kec',
+                year: 'KEC 기출',
+                q: '한국전기설비규정(KEC)에서 저압의 직류 전압 범위로 옳은 것은?',
+                options: [
+                    '750V 이하',
+                    '1,000V 이하',
+                    '1,500V 이하',
+                    '7,000V 이하'
+                ],
+                answer: 2,
+                exp: 'KEC 개정 후 전압 구분은 저압(교류 1,000V 이하, 직류 1,500V 이하), 고압(저압 초과~7,000V 이하), 특고압(7,000V 초과)입니다.'
+            },
+            {
+                id: 'kec-2',
+                subject: 'kec',
+                year: 'KEC 기출',
+                q: '저압 옥내배선에서 교류 전압이 1,000V 이하일 때, 특고압은 몇 V를 초과하는 전압인가?',
+                options: [
+                    '3,300V',
+                    '6,600V',
+                    '7,000V',
+                    '22,900V'
+                ],
+                answer: 2,
+                exp: '특고압은 교류·직류 모두 7,000V를 초과하는 전압을 말합니다.'
+            },
+            {
+                id: 'kec-3',
+                subject: 'kec',
+                year: 'KEC 기출',
+                q: 'KEC에서 규정하는 전선의 식별 색상 중 중성선(N)의 색상은?',
+                options: [
+                    '갈색',
+                    '흑색',
+                    '청색',
+                    '녹색-노란색'
+                ],
+                answer: 2,
+                exp: 'KEC 전선 식별 색상: L1(갈색), L2(흑색), L3(회색), 중성선 N(청색), 보호도체 PE(녹색-노란색).'
+            },
+            {
+                id: 'kec-4',
+                subject: 'kec',
+                year: 'KEC 기출',
+                q: '피뢰시스템에서 외부 피뢰시스템의 구성 요소가 아닌 것은?',
+                options: [
+                    '수뢰부 시스템',
+                    '인하도선 시스템',
+                    '접지극 시스템',
+                    '서지보호장치(SPD)'
+                ],
+                answer: 3,
+                exp: '서지보호장치(SPD)는 내부 피뢰시스템에 해당합니다. 외부 피뢰시스템은 수뢰부, 인하도선, 접지극 시스템으로 구성됩니다.'
+            },
+            // --- 추가 핵심 기출 (회차 반복 학습용) ---
+            {
+                id: 'em-5',
+                subject: 'em',
+                year: '핵심 기출',
+                q: '자기회로에서 전기회로의 저항에 대응하는 것은?',
+                options: ['기자력', '자속', '자기저항', '투자율'],
+                answer: 2,
+                exp: '자기회로와 전기회로의 대응: 기자력(기전력), 자속(전류), 자기저항(저항), 투자율(도전율).'
+            },
+            {
+                id: 'power-5',
+                subject: 'power',
+                year: '핵심 기출',
+                q: '송전선로의 복도체 방식에서 단도체 방식과 비교한 장점이 아닌 것은?',
+                options: ['코로나 손실 감소', '인덕턴스 감소', '정전용량 감소', '송전용량 증대'],
+                answer: 2,
+                exp: '복도체 방식을 사용하면 등가반지름이 커져 인덕턴스(L)는 감소하고 정전용량(C)은 증가합니다.'
+            },
+            {
+                id: 'machine-5',
+                subject: 'machine',
+                year: '핵심 기출',
+                q: '변압기에서 유입자냉식(ONAN)의 냉각 매체로 사용되는 것은?',
+                options: ['공기', '절연유', '수소가스', '물'],
+                answer: 1,
+                exp: '유입자냉식(ONAN)은 절연유의 자연 대류와 외기의 자연 통풍으로 냉각하는 방식입니다.'
+            },
+            {
+                id: 'circuit-5',
+                subject: 'circuit',
+                year: '핵심 기출',
+                q: '정현파 교류에서 파고율(Crest Factor)의 값은?',
+                options: ['1.11', '√2 (약 1.414)', '√3 (약 1.732)', '2'],
+                answer: 1,
+                exp: '정현파의 파고율 = 최댓값 / 실효값 = √2 ≈ 1.414 이며, 파형률은 실효값 / 평균값 = 1.11 입니다.'
+            },
+            {
+                id: 'kec-5',
+                subject: 'kec',
+                year: 'KEC 기출',
+                q: 'KEC에서 규정하는 전선의 식별 색상 중 보호도체(PE)의 색상은?',
+                options: ['청색', '갈색', '회색', '녹색-노란색'],
+                answer: 3,
+                exp: 'KEC 전선 식별 색상에서 보호도체(PE)는 녹색-노란색 교차 색상입니다.'
+            }
+        ];
+
+        // ==========================================
+        // 2. 상태 관리 및 저장 (localStorage)
+        // ==========================================
+        let currentSubject = 'all';
+        let displayQuestions = [...QUESTION_BANK];
+        let userAnswers = {}; // { questionId: selectedIndex }
+        let wrongIds = new Set();
+        let currentCycle = 1; // 현재 회차(사이클)
+        let totalSolvedHistory = 0; // 누적 풀이 횟수
+
+        function loadState() {
+            try {
+                const savedAnswers = localStorage.getItem('ee_qbank_answers');
+                const savedWrong = localStorage.getItem('ee_qbank_wrong');
+                const savedCycle = localStorage.getItem('ee_qbank_cycle');
+                const savedTotal = localStorage.getItem('ee_qbank_total_history');
+                if (savedAnswers) userAnswers = JSON.parse(savedAnswers);
+                if (savedWrong) wrongIds = new Set(JSON.parse(savedWrong));
+                if (savedCycle) currentCycle = parseInt(savedCycle, 10) || 1;
+                if (savedTotal) totalSolvedHistory = parseInt(savedTotal, 10) || 0;
+            } catch (e) {
+                console.error(e);
+            }
+        }
+
+        function saveState() {
+            try {
+                localStorage.setItem('ee_qbank_answers', JSON.stringify(userAnswers));
+                localStorage.setItem('ee_qbank_wrong', JSON.stringify([...wrongIds]));
+                localStorage.setItem('ee_qbank_cycle', String(currentCycle));
+                localStorage.setItem('ee_qbank_total_history', String(totalSolvedHistory));
+            } catch (e) {
+                console.error(e);
+            }
+        }
+
+        // ==========================================
+        // 3. UI 렌더링 및 이벤트
+        // ==========================================
+        function renderTabs() {
+            const nav = document.getElementById('subject-tabs');
+            nav.innerHTML = SUBJECTS.map(sub => {
+                const isActive = currentSubject === sub.id;
+                const badge = sub.id === 'wrong' && wrongIds.size > 0
+                    ? `<span class="ml-1 px-1.5 py-0.2 bg-rose-500 text-white text-[10px] rounded-full">${wrongIds.size}</span>`
+                    : '';
+                return `
+                    <button onclick="selectSubject('${sub.id}')"
+                        class="px-3 py-1.5 rounded-lg text-xs font-bold whitespace-nowrap transition flex items-center gap-1.5 ${
+                            isActive
+                                ? 'bg-amber-400 text-slate-900 shadow-sm'
+                                : 'bg-slate-800 text-slate-300 hover:bg-slate-700'
+                        }">
+                        <i class="fa-solid ${sub.icon}"></i>
+                        <span>${sub.name}</span>${badge}
+                    </button>
+                `;
+            }).join('');
+        }
+
+        function selectSubject(subId) {
+            currentSubject = subId;
+            if (subId === 'all') {
+                displayQuestions = [...QUESTION_BANK];
+            } else if (subId === 'wrong') {
+                displayQuestions = QUESTION_BANK.filter(q => wrongIds.has(q.id));
+            } else {
+                displayQuestions = QUESTION_BANK.filter(q => q.subject === subId);
+            }
+            const subObj = SUBJECTS.find(s => s.id === subId);
+            document.getElementById('current-subject-title').innerText = subObj ? subObj.name : '';
+            renderTabs();
+            renderQuestions();
+        }
+
+        function updateStats() {
+            const solvedKeys = Object.keys(userAnswers);
+            const totalSolved = solvedKeys.length;
+            let correctCount = 0;
+
+            solvedKeys.forEach(qid => {
+                const q = QUESTION_BANK.find(item => item.id === qid);
+                if (q && userAnswers[qid] === q.answer) correctCount++;
+            });
+
+            const rate = totalSolved === 0 ? 0 : Math.round((correctCount / totalSolved) * 100);
+            document.getElementById('stat-solved').innerText = `${totalSolved}/${QUESTION_BANK.length} (누적 ${totalSolvedHistory})`;
+            document.getElementById('stat-rate').innerText = `${rate}%`;
+            document.getElementById('stat-wrong').innerText = wrongIds.size;
+            const cycleBadge = document.getElementById('cycle-badge');
+            if (cycleBadge) cycleBadge.innerText = `${currentCycle}회차`;
+        }
+
+        function renderQuestions() {
+            const container = document.getElementById('questions-container');
+            const emptyState = document.getElementById('empty-state');
+            const completeBanner = document.getElementById('cycle-complete-banner');
+            document.getElementById('question-count').innerText = `${displayQuestions.length}문제`;
+
+            if (displayQuestions.length === 0) {
+                container.innerHTML = '';
+                emptyState.classList.remove('hidden');
+                if (completeBanner) completeBanner.classList.add('hidden');
+                return;
+            }
+            emptyState.classList.add('hidden');
+
+            // 현재 표시 중인 문제를 모두 풀었는지 확인 (오답노트 제외)
+            const allSolvedInView = currentSubject !== 'wrong' && displayQuestions.every(q => userAnswers[q.id] !== undefined);
+            if (completeBanner) {
+                if (allSolvedInView) {
+                    document.getElementById('cycle-complete-title').innerText = `${currentCycle}회차 문제를 모두 풀었습니다!`;
+                    completeBanner.classList.remove('hidden');
+                } else {
+                    completeBanner.classList.add('hidden');
+                }
+            }
+
+            container.innerHTML = displayQuestions.map((q, idx) => {
+                const userChoice = userAnswers[q.id];
+                const isAnswered = userChoice !== undefined;
+                const isCorrect = isAnswered && userChoice === q.answer;
+                const subName = SUBJECTS.find(s => s.id === q.subject)?.name || '';
+
+                const optionsHtml = q.options.map((opt, oIdx) => {
+                    let btnClass = 'border-slate-200 bg-white text-slate-700';
+                    let iconHtml = `<span class="w-5 h-5 rounded-full border border-slate-300 flex items-center justify-center text-[11px] font-bold shrink-0">${oIdx + 1}</span>`;
+
+                    if (isAnswered) {
+                        if (oIdx === q.answer) {
+                            btnClass = 'border-emerald-500 bg-emerald-50 text-emerald-900 font-bold';
+                            iconHtml = `<span class="w-5 h-5 rounded-full bg-emerald-500 text-white flex items-center justify-center text-[10px] shrink-0"><i class="fa-solid fa-check"></i></span>`;
+                        } else if (oIdx === userChoice && !isCorrect) {
+                            btnClass = 'border-rose-400 bg-rose-50 text-rose-800';
+                            iconHtml = `<span class="w-5 h-5 rounded-full bg-rose-500 text-white flex items-center justify-center text-[10px] shrink-0"><i class="fa-solid fa-xmark"></i></span>`;
+                        } else {
+                            btnClass = 'border-slate-100 bg-slate-50 text-slate-400 opacity-75';
+                        }
+                    }
+
+                    return `
+                        <button onclick="selectOption('${q.id}', ${oIdx})" ${isAnswered ? 'disabled' : ''}
+                            class="option-btn w-full text-left px-3.5 py-2.5 rounded-xl border ${btnClass} flex items-center gap-3 text-sm">
+                            ${iconHtml}
+                            <span>${opt}</span>
+                        </button>
+                    `;
+                }).join('');
+
+                return `
+                    <article class="bg-white rounded-2xl border ${isAnswered ? (isCorrect ? 'border-emerald-200' : 'border-rose-200') : 'border-slate-200'} p-5 shadow-sm space-y-4">
+                        <div class="flex items-start justify-between gap-2">
+                            <div class="space-y-1">
+                                <div class="flex items-center gap-2">
+                                    <span class="text-xs font-black text-indigo-600">Q${String(idx + 1).padStart(2, '0')}</span>
+                                    <span class="px-2 py-0.5 text-[10px] font-bold bg-slate-100 text-slate-600 rounded">${subName}</span>
+                                    <span class="text-[10px] text-slate-400">${q.year}</span>
+                                </div>
+                                <h3 class="text-base font-bold text-slate-900 leading-snug">${q.q}</h3>
+                            </div>
+                            ${isAnswered ? `
+                                <span class="shrink-0 px-2.5 py-1 text-xs font-bold rounded-full ${isCorrect ? 'bg-emerald-100 text-emerald-700' : 'bg-rose-100 text-rose-700'}">
+                                    ${isCorrect ? '정답!' : '오답'}
+                                </span>
+                            ` : ''}
+                        </div>
+
+                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                            ${optionsHtml}
+                        </div>
+
+                        <!-- 해설 영역 (풀이 완료 시 표시) -->
+                        ${isAnswered ? `
+                            <div class="bg-slate-50 border border-slate-200 rounded-xl p-3.5 text-xs space-y-1.5">
+                                <div class="flex items-center justify-between">
+                                    <span class="font-bold text-indigo-700 flex items-center gap-1.5">
+                                        <i class="fa-solid fa-lightbulb text-amber-500"></i> 핵심 해설 (정답: ${q.answer + 1}번)
+                                    </span>
+                                    <button onclick="retryQuestion('${q.id}')" class="text-slate-500 hover:text-slate-800 underline font-medium">
+                                        다시 풀기
+                                    </button>
+                                </div>
+                                <p class="text-slate-700 leading-relaxed">${q.exp}</p>
+                            </div>
+                        ` : ''}
+                    </article>
+                `;
+            }).join('');
+        }
+
+        function selectOption(qid, optIdx) {
+            const q = QUESTION_BANK.find(item => item.id === qid);
+            if (!q) return;
+
+            if (userAnswers[qid] === undefined) {
+                totalSolvedHistory++;
+            }
+            userAnswers[qid] = optIdx;
+            if (optIdx === q.answer) {
+                wrongIds.delete(qid);
+                showToast('정답입니다! 👏');
+            } else {
+                wrongIds.add(qid);
+                showToast('오답 노트에 자동 저장되었습니다.');
+            }
+            saveState();
+            updateStats();
+            renderTabs();
+            renderQuestions();
+        }
+
+        function startNextCycle() {
+            currentCycle++;
+            // 현재 보고 있는 과목의 풀이 상태만 초기화하고, 문제를 무작위로 섞어 새 회차 시작
+            displayQuestions.forEach(q => {
+                delete userAnswers[q.id];
+            });
+            for (let i = displayQuestions.length - 1; i > 0; i--) {
+                const j = Math.floor(Math.random() * (i + 1));
+                [displayQuestions[i], displayQuestions[j]] = [displayQuestions[j], displayQuestions[i]];
+            }
+            saveState();
+            updateStats();
+            renderTabs();
+            renderQuestions();
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+            showToast(`${currentCycle}회차가 시작되었습니다! 문제가 새롭게 섞였습니다.`);
+        }
+
+        function resetWrongNotes() {
+            wrongIds.clear();
+            saveState();
+            updateStats();
+            renderTabs();
+            if (currentSubject === 'wrong') {
+                selectSubject('wrong');
+            }
+            showToast('오답 노트가 깔끔하게 비워졌습니다.');
+        }
+
+        function retryQuestion(qid) {
+            delete userAnswers[qid];
+            saveState();
+            updateStats();
+            renderQuestions();
+        }
+
+        function shuffleQuestions() {
+            for (let i = displayQuestions.length - 1; i > 0; i--) {
+                const j = Math.floor(Math.random() * (i + 1));
+                [displayQuestions[i], displayQuestions[j]] = [displayQuestions[j], displayQuestions[i]];
+            }
+            renderQuestions();
+            showToast('문제 순서를 무작위로 섞었습니다.');
+        }
+
+        function resetProgress() {
+            userAnswers = {};
+            wrongIds.clear();
+            currentCycle = 1;
+            totalSolvedHistory = 0;
+            saveState();
+            updateStats();
+            selectSubject(currentSubject);
+            showToast('모든 풀이 기록, 회차, 오답 노트가 초기화되었습니다.');
+        }
+
+        function showToast(msg) {
+            const toast = document.getElementById('toast-msg');
+            document.getElementById('toast-text').innerText = msg;
+            toast.classList.remove('hidden');
+            setTimeout(() => toast.classList.add('hidden'), 2000);
+        }
+
+        // 초기 실행
+        window.onload = function () {
+            loadState();
+            updateStats();
+            selectSubject('all');
+        };
+    </script>
+</body>
+</html>
